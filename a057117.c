@@ -1,11 +1,12 @@
 
 /*****************************************************************************/
-/* http://www.research.att.com/~njas/sequences/gatomorf.c.txt                */
+/* http://oeis.org/a057117.c.txt                                             */
 /*                                                                           */
-/* gatomorf.c -- A lean and fast C-program to compute empirically            */
-/*               the cycle counts of various gatomorphisms                   */
-/*               found in Neil J.A. Sloane's Online-Encyclopedia             */
-/*               of Integer Sequences at http://oeis.org                     */
+/* a057117.c -- C-program that computes empirically the cycle counts, the    */
+/*           counts of fixed points, max. cycle lengths and LCM's of cycle   */
+/*           sizes of various Catalan bijections and automorphisms that      */
+/*           I have submitted into Neil J.A. Sloane's Online-Encyclopedia    */
+/*           of Integer Sequences from August 2000 onward.                   */
 /*                                                                           */
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
