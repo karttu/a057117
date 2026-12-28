@@ -10,7 +10,7 @@
 /*                                                                           */
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
-/*  Last edited 27. Dec 2026.                                                */
+/*  Last edited 28. Dec 2026.                                                */
 /*  For the absolutely freshest version, see also the copy at:               */
 /*  http://github/karttu/                                                    */
 /*                                                                           */
@@ -39,26 +39,23 @@
 /*  so not only the huge amount of memory would be needed, but also          */
 /*  larger pointers than just 32-bits wide.                                  */
 /*                                                                           */
-/*  For real 64-bit Suns, compile with:                                      */
-/*  cc -DREQUIRES_LONG_LONG -xO4 -fast -o gatomorf gatomorf.c -xtarget=ultra -xchip=ultra -xarch=v9
-/*                                                                           */
-/*  To count LCM's for gatomorphisms like A057505 where                      */
+/*  To count LCM's for automorphisms like A057505 where                      */
 /*  an overflow >= 2^64 soon occurs, it helps to run this like:              */
-/*  ./gatomorf 57505 18 -l | sort | uniq                                     */
+/*  ./a057117 57505 18 -l | sort | uniq                                      */
 /*  before feeding the lists to a appropriate Lisp-system with               */
 /*  unlimited integer precision.                                             */
 /*                                                                           */
 /*  To get only the odd cycles use:                                          */
-/*  ./gatomorf 57505 18 -l | grep -v '[02468]$'                              */
+/*  ./a057117 57505 18 -l | grep -v '[02468]$'                               */
 /*                                                                           */
 /*  Add option -M for Maple-suitable output:                                 */
-/*  ./gatomorf 57505 18 -l -M | sort | uniq                                  */
+/*  ./a057117 57505 18 -l -M | sort | uniq                                   */
 /*                                                                           */
 /*  For Mathematica, do the same, but with extra filters:                    */
-/*  ./gatomorf 57505 18 -l -M | sort | uniq | tr "\[\]" "{}" | fgrep -v "#"  */
+/*  ./a057117 57505 18 -l -M | sort | uniq | tr "\[\]" "{}" | fgrep -v "#"   */
 /*                                                                           */
-/*  For the Scheme implementation of many of the same gatomorphisms, see:    */
-/*  http://www.iki.fi/~kartturi/matikka/Nekomorphisms/gatomorf.htm           */
+/*  For the Scheme implementation of some of the same aumorphisms, see:      */
+/*  https://oeis.org/A057118/a057118.scm.txt                                 */
 /*                                                                           */
 /*****************************************************************************/
 
@@ -414,7 +411,7 @@ COMPOSITION_OF(gms_A085163,gms_A085161,gms_A057508)
 COMPOSITION_OF(gms_A085164,gms_A057508,gms_A085161)
 
 COMPOSITION_OF(gms_A082357,gms_A082355,gms_A057163)
-COMPOSITION_OF(gms_A082358,gms_A057163,gms_A082352)
+COMPOSITION_OF(gms_A082358,gms_A057163,gms_A082356)
 
 COMPOSITION_OF(gms_A402801,gms_A082357,gms_A082357)
 COMPOSITION_OF(gms_A402802,gms_A082358,gms_A082358)
@@ -683,6 +680,11 @@ struct t_gatom_descr Cat_Bijections[] =
    {  82339, 82340, "Automorphism A082339/A082440, Apply A072797 shallowly",
           NULLGMT,     NULLGMT, gms_A082339, gms_A082340,
                          89429,  89430,  16116,  16116 },
+
+   {  82357, 82358, "Automorphism A082357/82358",
+                       NULLGMT,     NULLGMT, gms_A082357, gms_A082358,
+                        402814, 402815, 402816, 402817 },
+
 
    { 402801, 402802, "Automorphism A402801/402802",
                        NULLGMT,     NULLGMT, gms_A402801, gms_A402802,
@@ -1257,7 +1259,7 @@ void output_n_chars(int i, char c)
 
 void output_n_spaces(int i) { output_n_chars(i,' '); }
 
-void output_cycle_rep_et_length(int n,int upto_n,int r,int c,int maxcyc)
+void output_cycle_rep_et_length(int n,int upto_n,ULLI r,ULLI c,ULLI maxcyc)
 {
 /* Lisp list brackets '(' and ')' sort before digits, while Maple/Prolog/Haskell
    brackets '[', ']' as well as Mathematica brackets '{', '}' sort after
@@ -1280,7 +1282,8 @@ void output_cycle_rep_et_length(int n,int upto_n,int r,int c,int maxcyc)
         printf("%s",globopt_pair_delim);
       }
 
-     printf("%d",c);
+     fprint_ulli(stdout,c);
+
      if(globopt_output_cycle_lists > 1) { printf("%s", globopt_pair_end); }
 
      printf("\n");
@@ -1399,6 +1402,7 @@ void CountCycles(int n,int upto_n,
      {
        output_n_spaces((upto_n - n)+1); /* Must sort absolutely first. */
        printf("%s\n",globopt_list_begin);
+       fflush(stdout);
      }
 
     while(-1 != (ff = pos_of_first_zero_bit(flags,uplim,&start_point)))
@@ -1432,6 +1436,7 @@ void CountCycles(int n,int upto_n,
        if(globopt_output_cycle_lists)
         {
           output_cycle_rep_et_length(n,upto_n,r,c,maxcyc);
+          fflush(stdout);
         }
        cycles++;
        if(1 == c) { fixed++; }
@@ -1450,6 +1455,7 @@ void CountCycles(int n,int upto_n,
               ((n < upto_n) ? globopt_list_delim : ""),
               ((n < upto_n) ? globopt_list_begin : "")
              );
+       fflush(stdout);
      }
 
     output_n_spaces(upto_n - n);
@@ -1634,7 +1640,7 @@ int fprint_vector_up_to_first_0_or_until_line_is_full(FILE *fp,ULLI *vec,int upl
      }    
 }
 
-#define OEIS_S_T_U_LINE_MAXLEN 69
+#define OEIS_S_T_U_LINE_MAXLEN 1001 /* Was 69, but now we want all terms on a single line */
 #define OEIS_SEEK_MAXLEN 140
 
 void output_OEIS_sequence(FILE *fp,const char *name, /* E.g. "Number of cycles" */ /* in range [A014137(n-1)..A014138(n-1)] of permutation A0xxxxx/A0yyyyy. */
