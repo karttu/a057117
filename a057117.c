@@ -10,7 +10,9 @@
 /*                                                                           */
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
-/*  Last edited 28. Dec 2026.                                                */
+/*  Last edited 29. Dec 2026.                                                */
+/*  (Added 2026-12-29: A130935 & A130936 (interesting cc- & other seqs!)     */
+/*                                                                           */
 /*  For the absolutely freshest version, see also the copy at:               */
 /*  http://github/karttu/                                                    */
 /*                                                                           */
@@ -237,6 +239,10 @@ typedef void (*PFGM_SEXP)(SEXP);
 
 #define RECURSION_SCHEMA_M(A,B) void A (SEXP s) { if(PAIR(s)) { B (CAR(s)); A (CDR(s)); } } /* RIBS */
 
+#define RECURSION_SCHEMA_4(A,B) void A (SEXP s) { if(PAIR(s)) { B (s); A (CAR(s)); } }
+
+#define RECURSION_SCHEMA_5(A,B) void A (SEXP s) { if(PAIR(s)) { A (CAR(s)); B (s); } }
+
 #define APPLY_TO_LEFT_SIDE(A,B)\
 void A (SEXP s) { if(PAIR(s)) { B (CAR(s)); } }
 
@@ -323,6 +329,12 @@ RECURSION_SCHEMA_0(gms_A057163,gms_A069770)
 RECURSION_SCHEMA_2(gms_A069767,gms_A069770)
 RECURSION_SCHEMA_3(gms_A069768,gms_A069770)
 
+RECURSION_SCHEMA_4(gms_A069775,gms_A072797)
+RECURSION_SCHEMA_5(gms_A069776,gms_A072797)
+
+RECURSION_SCHEMA_3(gms_A130935,gms_A069775)
+RECURSION_SCHEMA_2(gms_A130936,gms_A069776)
+  
 COMPOSITION_OF(gms_A073286,gms_A069770,gms_A069767)
 COMPOSITION_OF(gms_A073287,gms_A069768,gms_A069770)
 
@@ -590,6 +602,10 @@ struct t_gatom_descr Cat_Bijections[] =
           NULLGMT,     NULLGMT, gms_A057509, gms_A057510,
                           3239,  34731,  28310,   3418 },
 
+   {  69775, 69776, "A057163-conjugates of A057509 and A057510",
+          NULLGMT,   NULLGMT, gms_A069775, gms_A069776,
+                          3239,  34731, 28310,    3418 },
+
    {  57511, 57512, "Rotate all levels of a parenthesization (Deep Rotate)",
           NULLGMT,     NULLGMT, gms_A057511, gms_A057512,
                          57513,  57546,    793,   3418 },
@@ -681,12 +697,15 @@ struct t_gatom_descr Cat_Bijections[] =
           NULLGMT,     NULLGMT, gms_A082339, gms_A082340,
                          89429,  89430,  16116,  16116 },
 
-   {  82357, 82358, "Automorphism A082357/82358",
-                       NULLGMT,     NULLGMT, gms_A082357, gms_A082358,
+   {  82357, 82358, "Automorphism A082357/A082358",
+          NULLGMT,     NULLGMT, gms_A082357, gms_A082358,
                         402814, 402815, 402816, 402817 },
 
-
-   { 402801, 402802, "Automorphism A402801/402802",
+   { 130935, 130936, "ENIPS and SPINE transforms of A069775 and A069776",
+         NULLGMT,   NULLGMT, gms_A130935, gms_A130936,
+                        130969,    3238,    792, 48803 }, // CC: A130969. The number of fixed points begins like A003238. Maximum cycle sizes begins like A000792, LCM: 1, 2, followed by A048803 ?
+ 
+   { 402801, 402802, "Automorphisms A402801 and A402802 (A082357 & A082358 applied twice)",
                        NULLGMT,     NULLGMT, gms_A402801, gms_A402802,
                         402811, 402810, 402812, 402813 },
 
@@ -1681,7 +1700,7 @@ void output_OEIS_sequence(FILE *fp,const char *name, /* E.g. "Number of cycles" 
        fprintf(fp,"%%S ");
        output_HTML_Alink(fp,Anum);
 
-       fprintf(fp," <A HREF=\"http://www.research.att.com/cgi-bin/access.cgi/as/njas/sequences/eishis.cgi?sequence=");
+       fprintf(fp," <A HREF=\"https://oeis.org/search?q=");
        fprintvecfun(fp,vec+2,upto_n-2,OEIS_SEEK_MAXLEN); /* Skip two terms from the start when searching. */
        fprintf(fp, "\">");
        printed_only_up_to_nth_term = fprintvecfun(fp,vec,upto_n,OEIS_S_T_U_LINE_MAXLEN);
@@ -1726,12 +1745,12 @@ void output_OEIS_sequence(FILE *fp,const char *name, /* E.g. "Number of cycles" 
 
     if(sigperm)
      {
-       fprintf(fp,"%%H %s A. Karttunen, <a href=\"http://www.research.att.com/~njas/sequences/gatomorf.c.txt\">C-program for computing this sequence</a>\n",
+       fprintf(fp,"%%H %s A. Karttunen, <a href=\"https://oeis.org/A057117/a057117.txt\">C-program for computing this sequence</a>\n",
                Astr);
      }
     else
      {
-       fprintf(fp,"%%H %s A. Karttunen, <a href=\"http://www.research.att.com/~njas/sequences/gatomorf.c.txt\">C-program for computing the initial terms of this sequence</a>\n",
+       fprintf(fp,"%%H %s A. Karttunen, <a href=\"https://oeis.org/A057117/a057117.txt\">C-program for computing the initial terms of this sequence</a>\n",
                Astr);
      }
 
