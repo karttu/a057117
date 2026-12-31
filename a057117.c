@@ -10,7 +10,7 @@
 /*                                                                           */
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
-/*  Last edited 29. Dec 2026.                                                */
+/*  Last edited 31 Dec 2026.                                                 */
 /*  (Added 2026-12-29: A130935 & A130936 (interesting cc- & other seqs!)     */
 /*                                                                           */
 /*  For the absolutely freshest version, see also the copy at:               */
@@ -735,6 +735,9 @@ int glob_which_implementation = WHICHEVER;
 char *glob_author_info = "~~~~";
 // char *glob_datestr = "";
 
+BYTE *glob_flags = NULL; /* A big vector! */
+
+
 #ifdef ONLY32BITS
 #define SS 20
 #else
@@ -1391,30 +1394,24 @@ void CountCycles(int n,int upto_n,
                  PFGM_SEXP gm_sexp,
                  PFGM_TBBS gm_tbbs,
                  int which_implementation,
-                 ULLI *p_cycles,ULLI *p_fixed,ULLI *p_maxcyc,ULLI *p_lcms)
+                 ULLI *p_cycles,ULLI *p_fixed,ULLI *p_maxcyc,ULLI *p_lcms,
+		 BYTE *flags)
 {
     RANK uplim = Cat(n);
     int bytes_needed = ((int)(uplim >> 3))+1;
-    BYTE *flags = ((BYTE *) calloc(bytes_needed,sizeof(BYTE))); /* A bit table, which can grow BIG. */
     RANK ff; /* First Fresh */
     RANK start_point=0;
 
     ULLI cycles=0;
     ULLI fixed=0;
     ULLI maxcyc=0;
+    ULLI sum_of_cyclengths=0;
 
     SEXP sexp = NULL;
 
-    if(NULL != p_lcms) { *p_lcms = 1; }
+    memset(flags,0,bytes_needed); /* Clear (again) our bit table up to the needed length. */
 
-    if(NULL == flags)
-     {
-       fprintf(stderr,"Couldn't allocate a chunk of %u bytes to store Cat(%d) = ",
-                        bytes_needed,n);
-       fprint_ulli(stderr,Cat(n));
-       fprintf(stderr," bits!\n");
-       exit(1);
-     }
+    if(NULL != p_lcms) { *p_lcms = 1; }
 
 
     if(globopt_output_cycle_lists && (0 == n))
@@ -1452,6 +1449,8 @@ void CountCycles(int n,int upto_n,
            } while(bit_is_zero(flags,r));
         }
 
+       sum_of_cyclengths += c;
+
        if(globopt_output_cycle_lists)
         {
           output_cycle_rep_et_length(n,upto_n,r,c,maxcyc);
@@ -1483,10 +1482,17 @@ void CountCycles(int n,int upto_n,
     putchar(' '); fprint_ulli(stdout,fixed);
     putchar(' '); fprint_ulli(stdout,maxcyc);
     if(NULL != p_lcms) { putchar(' '); fprint_ulli(stdout,*p_lcms); }
-    printf("\n");
+    printf(" (Sum of cycle lengths == "); fprint_ulli(stdout,sum_of_cyclengths);
+
+    if(sum_of_cyclengths==Cat(n)) { printf(" == %lu)\n",Cat(n)); }
+    else
+     {
+       printf(" != %lu). Fatal error, exiting!\n",Cat(n));
+       exit(1);
+     };
+    
     fflush(stdout);
 
-    free(flags);
     free_cons_tree(sexp);
 }
 
@@ -1823,7 +1829,8 @@ void count_gatos_four_sequences(FILE *fp,int upto_n,struct t_gatom_descr *gato_d
        for(n=0; n <= upto_n; n++)
         {
           CountCycles(n, upto_n, gm_sexp, gm_tbbs, glob_which_implementation,
-                      &(v_cycles[n]), &(v_fixed[n]), &(v_maxcyc[n]), p_lcms);
+                      &(v_cycles[n]), &(v_fixed[n]), &(v_maxcyc[n]), p_lcms,
+                      glob_flags);
           if(NULL == p_lcms) { v_lcms[n] = 0; }
           else /* if(NULL != p_lcms) */
            {
@@ -2090,10 +2097,26 @@ usage:
      { goto usage; }
     else
      {
+       ULLI bytes_needed;
        upto_n = atoi(tharg);
        if((upto_n < 0) || ((0 != gatonum) && (upto_n > MAXSIZE)))
         {
           goto usage;
+        }
+       ULLI uplim = Cat(upto_n);
+       bytes_needed = ((ULLI)(uplim >> 3))+1;
+       fprintf(stderr,"Trying to allocate a vector of %lu bytes to store Cat(%d) = ", bytes_needed,upto_n);
+       fprint_ulli(stderr,uplim);
+       fprintf(stderr," bits.\n");
+
+       glob_flags = ((BYTE *) calloc(bytes_needed,sizeof(BYTE))); /* A bit table, which can grow BIG. */
+       if(NULL == glob_flags)
+        {
+          fprintf(stderr,"Couldn't allocate a chunk of %lu bytes to store Cat(%d) = ",
+                          bytes_needed,upto_n);
+          fprint_ulli(stderr,uplim);
+          fprintf(stderr," bits!\n");
+          exit(1);
         }
      }
 
@@ -2175,6 +2198,7 @@ usage:
            }
         }
      }
+ 
 
     if(14486 == gatonum)
      {
@@ -2204,6 +2228,8 @@ usage:
        exit(0);
      }
     count_gatos_four_sequences(stdout,upto_n,gato_descr);
+
+    free(glob_flags);
 }
 
 /* Just reverse the binary expansion: */
