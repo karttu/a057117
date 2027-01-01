@@ -66,12 +66,15 @@
 #include "mmap_file.h"
 
 struct mmap_file glob_mmap_map_m = {};
-#endif
+#else
 
-#include "ctype.h"
 #include "stdio.h"
 #include "stdlib.h"
 #include "string.h"
+
+#endif
+
+#include "ctype.h"
 
 /* With our 64 bits MAXSIZE is 31, with 32 bit machines it's only 15.
    (because we need one extra bit for the last leaf of binary trees) */
