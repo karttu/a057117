@@ -10,7 +10,7 @@
 /*                                                                           */
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
-/*  Last edited 31 Dec 2026.                                                 */
+/*  Last edited 01 Jan 2027.                                                 */
 /*  (Added 2026-12-29: A130935 & A130936 (interesting cc- & other seqs!)     */
 /*                                                                           */
 /*  For the absolutely freshest version, see also the copy at:               */
@@ -1225,7 +1225,7 @@ ULLI lcm(ULLI a,ULLI b)
  */
 
 
-#define kth_byte(n) ((int) ((n) >> 3)) /* From RANK to int */
+#define kth_byte(n) ((ULLI) ((n) >> 3)) /* From RANK to ULLI */
 #define kth_bit(n)  (((RANK)(n)) << 3) /* From int to RANK */
 #define ith_bit_in_byte(n) ((BYTE) (1 << ((n) & 7))) /* From RANK to BYTE */
 
@@ -1236,7 +1236,7 @@ RANK pos_of_first_zero_bit(BYTE *flags,RANK uplim,RANK *start_point)
 {
     RANK i;
     BYTE b;
-    int h,uplim_in_bytes = kth_byte(uplim);
+    ULLI h,uplim_in_bytes = kth_byte(uplim);
 
 /* If the automorphism has an appropriate cycle structure then
    this loop helps, otherwise it's just harmless: */
