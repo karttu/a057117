@@ -1373,7 +1373,7 @@ void CountCycles(UINT n,UINT upto_n,
 		 BYTE *flags)
 {
     RANK uplim = Cat(n);
-    UINT bytes_needed = (((UINT)(uplim)) >> 3)+1;
+    ULLI bytes_needed = (((ULLI)(uplim)) >> 3)+1;
     RANK ff; /* First Fresh */
     RANK start_point=0;
 
