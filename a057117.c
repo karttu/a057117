@@ -2087,7 +2087,7 @@ usage:
          char tb1[21], storefile_name[81];
 
 	 sprintf(storefilename,"a057117-store_%s-%u.bin", w6d(tb1,gatonum), upto_n);
-         glob_flags = ((BYTE *) mmap_file_open_rw(&glob_mmap_map_m, storefilename, bytes_needed));
+         glob_flags = ((BYTE *) mmap_file_open_rw(&glob_mmap_map_m, storefile_name, bytes_needed));
 #else
          glob_flags = ((BYTE *) calloc(bytes_needed,sizeof(BYTE))); /* A byte vector for a bit table, possibly > 4 gigabytes */
 #endif
