@@ -11,7 +11,8 @@
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
 /*  Last edited 01 Jan 2027.                                                 */
-/*  (Added 2026-12-29: A130935 & A130936 (interesting cc- & other seqs!)     */
+/*  2027-01-01 Changed RANK-type from signed to unsigned. Hope it helps!     */
+/*  2026-12-29 Added A130935 & A130936 (interesting cc- & other seqs)        */
 /*                                                                           */
 /*  For the absolutely freshest version, see also the copy at:               */
 /*  http://github/karttu/                                                    */
@@ -82,19 +83,12 @@ typedef unsigned long int ULI;
 
 #define FILLED_BYTE ((BYTE)((~((BYTE) 0))))
 
-#ifdef REQUIRES_LONG_LONG
-
-typedef unsigned long long int ULLI; /* Two longs on 64-bit Suns */
-typedef long long int SLLI;          /* Ditto. */
-
-#else /* We are running on Alpha, or maybe some small 32-bit machine. */
 
 typedef unsigned long int ULLI; /* Only one long on DEC Alpha's */
 typedef long int SLLI;          /* Ditto. */
-#endif
 
 typedef ULLI TBBS; /* TBBS = totally balanced binary sequence. With 32 bits only upto size n=15, with 64 upto n=31. */
-typedef SLLI RANK; /* With 32 bits we can go upto size n=19, with 64 much further. */
+typedef ULLI RANK; 
 typedef int SIZE;
 
 
@@ -889,36 +883,6 @@ RANK tA009766[][TR+1] =  /* 34 rows in full version. */
  };
 
 
-/*
-   floor_log_2(55534064877048198);  =  55
-   2^64;  =  18446744073709551616
-
-   I.e. just a bit more than the distance to Deneb (Alpha Cygni) in *metres*.
- */
-
-
-RANK CatalanRankOld(SIZE n,TBBS a)
-{
-    int y = -1;
-    int r = 0;
-    RANK lo = 0;
-
-    while(a > 0)
-     {
-       if(0 == (a & 1))
-        {
-          r++;
-          lo += CatTriangle(r,y);
-        }
-       else
-        {
-          y++;
-        }
-       a >>= 1;
-     }
-
-    return(Cat(n)-(lo+1));
-}
 
 /* 
    See Frank Ruskey's thesis at:
@@ -1225,12 +1189,14 @@ ULLI lcm(ULLI a,ULLI b)
  */
 
 
-#define kth_byte(n) ((ULLI) ((n) >> 3)) /* From RANK to ULLI */
+#define kth_byte(n) (((ULLI)(n)) >> 3) /* From RANK to ULLI */
 #define kth_bit(n)  (((RANK)(n)) << 3) /* From int to RANK */
 #define ith_bit_in_byte(n) ((BYTE) (1 << ((n) & 7))) /* From RANK to BYTE */
 
 #define toggle_bit_on(B,n) (B[kth_byte(n)] |= ith_bit_in_byte(n))
 #define bit_is_zero(B,n) (0 == (B[kth_byte(n)] & ith_bit_in_byte(n)))
+
+#define END_SENTINEL 0xFFFFFFFFFFFFFFFF
 
 RANK pos_of_first_zero_bit(BYTE *flags,RANK uplim,RANK *start_point)
 {
@@ -1256,7 +1222,7 @@ RANK pos_of_first_zero_bit(BYTE *flags,RANK uplim,RANK *start_point)
      }
 
 
-    return(-1);
+    return(END_SENTINEL);
 }
 
 
@@ -1421,7 +1387,7 @@ void CountCycles(int n,int upto_n,
        fflush(stdout);
      }
 
-    while(-1 != (ff = pos_of_first_zero_bit(flags,uplim,&start_point)))
+    while(END_SENTINEL != (ff = pos_of_first_zero_bit(flags,uplim,&start_point)))
      {
        ULLI c = 0;
        RANK r = ff;
