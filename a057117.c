@@ -11,7 +11,7 @@
 /*  Coded 2003 by Antti Karttunen, http://www.iki.fi/~kartturi/              */
 /*  and placed in Public Domain.                                             */
 /*  Last edited 01 Jan 2027.                                                 */
-/*  2027-01-01 Changed RANK-type from signed to unsigned. Hope it helps!     */
+/*  2027-01-01 Changed RANK-type igned to unsigned. And added MMAP support   */
 /*  2026-12-29 Added A130935 & A130936 (interesting cc- & other seqs)        */
 /*                                                                           */
 /*  For the absolutely freshest version, see also the copy at:               */
@@ -67,6 +67,12 @@
 #include "stdlib.h"
 #include "string.h"
 
+#ifdef USE_MMAP
+#include "mmap_file.h"
+
+struct mmap_file glob_mmap_map_m = {};
+#endif
+
 /* With our 64 bits MAXSIZE is 31, with 32 bit machines it's only 15.
    (because we need one extra bit for the last leaf of binary trees) */
 
@@ -83,7 +89,7 @@ typedef unsigned long int ULI;
 
 #define FILLED_BYTE ((BYTE)((~((BYTE) 0))))
 
-
+typedef unsigned int UINT;
 typedef unsigned long int ULLI; /* Only one long on DEC Alpha's */
 typedef long int SLLI;          /* Ditto. */
 
@@ -441,7 +447,7 @@ struct t_gatom_descr
 /* Pointer to function that outputs some information about gato_descriptor: */
 typedef void (*PF_GATO_OUT)(FILE *,int,struct t_gatom_descr *);
 
-typedef int (*PF_VEC_OUT)(FILE *,ULLI *,int,int);
+typedef int (*PF_VEC_OUT)(FILE *,ULLI *,UINT,UINT);
 
 /* Numbers here stand for A-numbers used in
    Neil Sloane's Online-Encyclopedia of Integer Sequences.
@@ -892,7 +898,7 @@ RANK tA009766[][TR+1] =  /* 34 rows in full version. */
 RANK CatalanRank(SIZE n,TBBS a)
 {
     int m = -1;
-    int y = 0;
+    UINT y = 0;
     RANK r = 0;
 
     while(a > 0)
@@ -942,7 +948,7 @@ TBBS CatalanUnrank(SIZE n,RANK r)
 /* This is of course not re-entrant... Code the other way,
    if you e.g. need a parallel version.
  */
-static int CRS_m, CRS_y;
+static UINT CRS_m, CRS_y;
 static RANK CRS_r;
 
 void CatalanRankSexpAux(SEXP node)
@@ -1247,7 +1253,7 @@ void output_n_chars(int i, char c)
 
 void output_n_spaces(int i) { output_n_chars(i,' '); }
 
-void output_cycle_rep_et_length(int n,int upto_n,ULLI r,ULLI c,ULLI maxcyc)
+void output_cycle_rep_et_length(UINT n,UINT upto_n,ULLI r,ULLI c,ULLI maxcyc)
 {
 /* Lisp list brackets '(' and ')' sort before digits, while Maple/Prolog/Haskell
    brackets '[', ']' as well as Mathematica brackets '{', '}' sort after
@@ -1356,7 +1362,7 @@ virhe:
 
 
 
-void CountCycles(int n,int upto_n,
+void CountCycles(UINT n,UINT upto_n,
                  PFGM_SEXP gm_sexp,
                  PFGM_TBBS gm_tbbs,
                  int which_implementation,
@@ -1364,7 +1370,7 @@ void CountCycles(int n,int upto_n,
 		 BYTE *flags)
 {
     RANK uplim = Cat(n);
-    int bytes_needed = ((int)(uplim >> 3))+1;
+    UINT bytes_needed = (((UINT)(uplim)) >> 3)+1;
     RANK ff; /* First Fresh */
     RANK start_point=0;
 
@@ -1603,7 +1609,7 @@ void fprint_vector_up_to_first_0(FILE *fp,ULLI *vec,int uplimi)
 }
 
 /* Returns the number of terms printed if finished because no more fits, zero otherwise, when everything has been printed. */
-int fprint_vector_until_line_is_full(FILE *fp,ULLI *vec,int uplimi,int max_linelen)
+int fprint_vector_until_line_is_full(FILE *fp,ULLI *vec,UINT uplimi,UINT max_linelen)
 {
     int i=0; /* Number of terms printed this time. */
     int pl=0; /* Print length. */
@@ -1617,7 +1623,7 @@ int fprint_vector_until_line_is_full(FILE *fp,ULLI *vec,int uplimi,int max_linel
      }
 }
 
-int fprint_vector_up_to_first_0_or_until_line_is_full(FILE *fp,ULLI *vec,int uplimi,int max_linelen)
+int fprint_vector_up_to_first_0_or_until_line_is_full(FILE *fp,ULLI *vec,UINT uplimi,UINT max_linelen)
 {
     int i=0; /* Number of terms printed this time. */
     int pl=0; /* Print length. */
@@ -1636,8 +1642,8 @@ int fprint_vector_up_to_first_0_or_until_line_is_full(FILE *fp,ULLI *vec,int upl
 
 void output_OEIS_sequence(FILE *fp,const char *name, /* E.g. "Number of cycles" */ /* in range [A014137(n-1)..A014138(n-1)] of permutation A0xxxxx/A0yyyyy. */
                           const char *comment1,
-                          int Anum,char *permname,
-                          ULLI *vec,int upto_n,
+                          UINT Anum,char *permname,
+                          ULLI *vec,UINT upto_n,
                           PF_VEC_OUT fprintvecfun,
                           struct t_gatom_descr *gato_descr,
                           int sigperm /* A flag. */
@@ -2025,7 +2031,7 @@ int main(int argc, char **argv)
     ULLI x = (ULLI) (((SLLI) -1));
     char *progname = *argv;
     char *tharg;
-    int gatonum = 0,upto_n;
+    UINT gatonum = 0,upto_n;
     struct t_gatom_descr *gato_descr;
     char *count_or_check = NULL;
 
@@ -2075,15 +2081,25 @@ usage:
        fprint_ulli(stderr,uplim);
        fprintf(stderr," bits.\n");
 
-       glob_flags = ((BYTE *) calloc(bytes_needed,sizeof(BYTE))); /* A bit table, which can grow BIG. */
-       if(NULL == glob_flags)
-        {
-          fprintf(stderr,"Couldn't allocate a chunk of %lu bytes to store Cat(%d) = ",
-                          bytes_needed,upto_n);
-          fprint_ulli(stderr,uplim);
-          fprintf(stderr," bits!\n");
-          exit(1);
-        }
+
+       {
+#ifdef USE_MMAP
+         char tb1[21], storefile_name[81];
+
+	 sprintf(storefilename,"a057117-store_%s-%u.bin", w6d(tb1,gatonum), upto_n);
+         glob_flags = ((BYTE *) mmap_file_open_rw(&glob_mmap_map_m, storefilename, bytes_needed));
+#else
+         glob_flags = ((BYTE *) calloc(bytes_needed,sizeof(BYTE))); /* A byte vector for a bit table, possibly > 4 gigabytes */
+#endif
+         if(NULL == glob_flags)
+          {
+            fprintf(stderr,"Couldn't allocate a chunk of %lu bytes to store Cat(%d) = ",
+                            bytes_needed,upto_n);
+            fprint_ulli(stderr,uplim);
+            fprintf(stderr," bits!\n");
+            exit(1);
+          }
+       }
      }
 
     while((tharg = *++argv) && ('-' == *tharg))
@@ -2195,7 +2211,11 @@ usage:
      }
     count_gatos_four_sequences(stdout,upto_n,gato_descr);
 
+#ifdef USE_MMAP
+    mmap_file_close(&glob_mmap_map_m);
+#else
     free(glob_flags);
+#endif
 }
 
 /* Just reverse the binary expansion: */
